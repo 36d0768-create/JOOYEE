@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>박주이의 작은 다이어리</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <style>
+        /* ==========================================
+           1. 초기화 및 전역 스타일
+           ========================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :root {
+            --bg-warm-pink: #FFF0F2;
+            --cozy-pink: #FFE3E7;
+            --strawberry-milk: #FFD1D7;
+            --dreamy-purple: #ECD5E3;
+            --soft-white: rgba(255, 255, 255, 0.9);
+            --text-main: #684A4E;
+            --text-sub: #8E6E73;
+            --accent-color: #FF8E9E;
+            --shadow-soft: 0 10px 30px rgba(236, 190, 197, 0.4);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-warm-pink) 0%, var(--cozy-pink) 50%, var(--dreamy-purple) 100%);
+            background-attachments: fixed;
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            line-height: 1.8;
+            letter-spacing: -0.02em;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-warm-pink); }
+        ::-webkit-scrollbar-thumb { background: var(--strawberry-milk); border-radius: 4px; }
+
+        .section-container {
+            padding: 80px 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 30px;
+            height: 2px;
+            background: var(--strawberry-milk);
+            margin: 15px auto 0 auto;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        /* ==========================================
+           2. 포근한 뭉게구름 배경 효과 (구름 가시성 강화)
+           ========================================== */
+        .global-cloud-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1; overflow: hidden;
+        }
+        .global-cloud {
+            position: absolute; fill: #FFF; opacity: 0.85; /* 선명도 상향 */
+            filter: drop-shadow(0 6px 12px rgba(255,255,255,0.6));
+            animation: globalCloudDrive linear infinite;
+        }
+        @keyframes globalCloudDrive {
+            0% { transform: translateX(-300px); }
+            100% { transform: translateX(calc(100vw + 300px)); }
+        }
+
+        /* ==========================================
+           3. 인트로 오프닝 다이어리
+           ========================================== */
+        #opening-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(135deg, #FFE3E7 0%, #ECD5E3 100%);
+            z-index: 9999; display: flex; justify-content: center; align-items: center;
+            perspective: 2000px; transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        #opening-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .book-container {
+            width: 340px; height: 480px; position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+            cursor: pointer;
+        }
+        .book-container:hover { transform: translateY(-10px) rotateY(-5px); }
+
+        .book-cover {
+            position: absolute; width: 100%; height: 100%;
+            background: #D4B2B6; border-radius: 12px;
+            transform-origin: left center; transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2; display: flex; flex-direction: column; justify-content: center;
+            align-items: center; padding: 25px;
+            box-shadow: inset -5px 0 10px rgba(0,0,0,0.15), 5px 15px 30px rgba(180, 130, 138, 0.3);
+        }
+        .book-cover::before {
+            content: ''; position: absolute; left: 0; top: 0; width: 35px; height: 100%;
+            background: rgba(0, 0, 0, 0.06); border-right: 1px solid rgba(0,0,0,0.08);
+            border-radius: 12px 0 0 12px;
+        }
+        .book-title-badge {
+            background: #FAF6F6; padding: 40px 20px; border-radius: 4px; text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); border: 1px solid #E3D3D5; width: 100%;
+        }
+        .book-title-badge h1 { font-size: 1.35rem; color: #4A3538; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.05em; }
+        .book-title-badge p { font-size: 0.85rem; color: #9E8487; }
+        .book-hint {
+            position: absolute; bottom: 30px; font-size: 0.85rem; color: #FFF;
+            background: rgba(0, 0, 0, 0.15); padding: 5px 15px; border-radius: 20px;
+            animation: pulseHint 1s infinite alternate;
+        }
+        @keyframes pulseHint { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        .book-base-page {
+            position: absolute; width: 98%; height: 98%; top: 1%; left: 1%;
+            background: #FFF; border-radius: 8px; z-index: 1;
+            box-shadow: inset 10px 0 20px rgba(0,0,0,0.1);
+            display: flex; justify-content: center; align-items: center; text-align: center;
+        }
+        .book-container.open .book-cover { transform: rotateY(-160deg); }
+
+        /* ==========================================
+           4. 네비게이션 헤더 (로고 제거 완료)
+           ========================================== */
+        #main-header {
+            width: 100%; padding: 40px; display: flex; justify-content: flex-end; align-items: center;
+            position: relative; z-index: 10; max-width: 1100px; margin: 0 auto;
+        }
+        .main-nav { display: flex; gap: 30px; }
+        .main-nav a { text-decoration: none; color: var(--text-sub); font-weight: 600; font-size: 0.9rem; transition: color 0.3s; }
+        .main-nav a:hover { color: var(--text-main); }
+
+        /* ==========================================
+           5. 소개 (단단한 조각들 카드)
+           ========================================== */
+        .about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; }
+        .about-card {
+            background: var(--soft-white); border-radius: 20px; padding: 40px; min-height: 300px;
+            box-shadow: var(--shadow-soft); border: 1px solid rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px); transition: transform 0.3s;
+        }
+        .about-card:hover { transform: translateY(-3px); }
+        .card-number { font-size: 0.9rem; font-weight: 700; color: var(--accent-color); display: block; margin-bottom: 12px; }
+        .card-title { font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin-bottom: 15px; }
+        .card-text { font-size: 0.95rem; color: var(--text-sub); text-align: justify; line-height: 1.9; }
+
+        /* ==========================================
+           6. 취향 다이어리 (Fade-Slide 전환 애니메이션)
+           ========================================== */
+        .diary-outer-wrapper { width: 100%; display: flex; justify-content: center; padding: 10px 0; }
+        .real-spring-diary {
+            width: 940px; height: 500px; position: relative; background: #FFF; border-radius: 16px;
+            box-shadow: 10px 15px 40px rgba(180, 130, 138, 0.12); display: flex; overflow: hidden;
+        }
+        .diary-spring-spine {
+            position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+            width: 20px; height: 100%; z-index: 20;
+            background: linear-gradient(90deg, rgba(0,0,0,0.03), transparent, rgba(0,0,0,0.03));
+            display: flex; flex-direction: column; justify-content: space-around; align-items: center;
+        }
+        .spring-ring { width: 8px; height: 20px; background: #E4DCDD; border-radius: 3px; box-shadow: 1px 1px 2px rgba(0,0,0,0.08); }
+        
+        .diary-half-side { width: 50%; height: 100%; padding: 45px; position: relative; z-index: 5; transition: opacity 0.4s ease, transform 0.4s ease; }
+        .diary-left-pane { border-right: 1px solid #F5EDED; display: flex; justify-content: center; align-items: center; }
+        .diary-right-pane { background-image: linear-gradient(rgba(236, 190, 197, 0.12) 1px, transparent 1px); background-size: 100% 32px; background-position: 0 40px; }
+
+        .diary-half-side.slide-out { opacity: 0; transform: translateX(-15px); }
+        .diary-right-pane.slide-out { transform: translateX(15px); }
+
+        .diary-visual-box {
+            width: 100%; height: 100%; border-radius: 12px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: #FFF; text-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .v-skin-1 { background: linear-gradient(135deg, #FFD1D7, #FFAEB9); }
+        .v-skin-2 { background: linear-gradient(135deg, #FCE2CE, #E6C5AF); }
+        .v-skin-3 { background: linear-gradient(135deg, #E3ECFF, #C4D4F5); }
+        .v-skin-4 { background: linear-gradient(135deg, #FFF5D1, #FCE38A); }
+        .v-caption { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.02em; }
+
+        .diary-nav-wrap { display: flex; justify-content: center; align-items: center; gap: 30px; margin-top: 25px; }
+        .diary-btn {
+            background: #FFF; border: none; width: 40px; height: 40px; border-radius: 50%;
+            box-shadow: var(--shadow-soft); cursor: pointer; font-size: 0.85rem; color: var(--text-main);
+            transition: background 0.2s;
+        }
+        .diary-btn:hover { background: var(--cozy-pink); }
+        .diary-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+        /* ==========================================
+           7. 소망 밤하늘 인터랙티브 레이어 (낮-밤 체인지 & 크고 부드러운 별똥별)
+           ========================================== */
+        .pink-sky-canvas {
+            background: rgba(255, 255, 255, 0.5); border-radius: 24px; padding: 50px 40px;
+            position: relative; min-height: 480px; box-shadow: var(--shadow-soft);
+            border: 1px solid rgba(255,255,255,0.5); backdrop-filter: blur(5px);
+            transition: background 0.8s ease, box-shadow 0.8s ease;
+            overflow: hidden;
+        }
+        .pink-sky-canvas:hover {
+            background: linear-gradient(135deg, #2E2842 0%, #4A3E56 100%);
+            box-shadow: 0 15px 40px rgba(46, 40, 66, 0.3);
+        }
+        .pink-sky-canvas:hover .star-label { color: #EEE0E2; }
+
+        .star-interactive-zone { position: relative; width: 100%; height: 200px; }
+        .dream-macro-star {
+            position: absolute; width: 45px; height: 45px; cursor: pointer; z-index: 10;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; transition: transform 0.2s;
+        }
+        .dream-macro-star svg { width: 100%; height: 100%; fill: #E8CCD1; filter: drop-shadow(0 4px 6px rgba(255,142,158,0.2)); transition: fill 0.3s, filter 0.3s; }
+        
+        .dream-macro-star.active svg, .dream-macro-star:hover svg { fill: #FFE699; filter: drop-shadow(0 0 12px #FFE699); }
+        .dream-macro-star:hover { transform: scale(1.1); }
+        .star-label { position: absolute; bottom: -25px; white-space: nowrap; font-size: 0.85rem; font-weight: 700; color: var(--text-main); transition: color 0.5s; }
+        
+        .star-p1 { top: 20%; left: 15%; } .star-p2 { top: 50%; left: 38%; }
+        .star-p3 { top: 15%; left: 62%; } .star-p4 { top: 55%; left: 82%; }
+
+        /* [수정] 별똥별 크기 확대 및 떨어지는 속도 슬로우 최적화 (1.5초) */
+        .shooting-star-line {
+            position: absolute; width: 4px; height: 4px; /* 더 굵고 뚜렷하게 */
+            background: linear-gradient(90deg, rgba(255,255,255,1), rgba(255,255,255,0.3), transparent);
+            opacity: 0; pointer-events: none; z-index: 8;
+        }
+        .shooting-star-line.trigger-active {
+            animation: shootEffect 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; /* 1.5초 슬로우 모션 */
+        }
+        @keyframes shootEffect {
+            0% { opacity: 1; transform: translate(0, 0) rotate(-35deg) scaleX(1); width: 0px; }
+            30% { width: 160px; } /* 더 길고 웅장한 궤적 */
+            100% { opacity: 0; transform: translate(-450px, 300px) rotate(-35deg) scaleX(0); width: 0px; }
+        }
+
+        .dream-detail-display {
+            background: #FFF; border-radius: 16px; padding: 30px; margin-top: 35px;
+            min-height: 130px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.01); transition: opacity 0.25s, transform 0.25s;
+        }
+        .dream-detail-display.fade { opacity: 0; transform: translateY(4px); }
+        .dream-detail-title { font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 10px; }
+        .dream-detail-body { font-size: 0.95rem; color: var(--text-sub); line-height: 1.85; text-align: justify; }
+
+        /* ==========================================
+           8. 오늘의 행복 추천 항목
+           ========================================== */
+        .random-recommend-box {
+            background: var(--soft-white); border-radius: 24px; padding: 45px 30px;
+            box-shadow: var(--shadow-soft); text-align: center; border: 1px solid rgba(255,255,255,0.7);
+        }
+        .recommend-card-display {
+            max-width: 420px; margin: 25px auto; background: #FFF; border-radius: 16px;
+            padding: 35px 25px; box-shadow: 0 8px 20px rgba(255,180,190,0.12);
+            border: 2px dashed var(--cozy-pink); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.25);
+        }
+        .recommend-card-display.spin { transform: scale(0.95) rotateX(180deg); opacity: 0; }
+        .recommend-title { font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+        .recommend-desc { font-size: 0.95rem; color: var(--text-sub); line-height: 1.7; }
+        
+        .action-trigger-btn {
+            background: linear-gradient(135deg, #FFD1D7 0%, #FFAEB9 100%); border: none;
+            padding: 12px 30px; border-radius: 25px; color: #FFF; font-size: 0.95rem;
+            font-weight: 700; cursor: pointer; box-shadow: 0 5px 15px rgba(255,142,158,0.25);
+            transition: transform 0.2s;
+        }
+        .action-trigger-btn:hover { transform: translateY(-2px); }
+
+        /* ==========================================
+           9. 일기장 방명록 섹션
+           ========================================== */
+        .guestbook-section {
+            background: var(--soft-white); border-radius: 24px; padding: 40px;
+            box-shadow: var(--shadow-soft); border: 1px solid rgba(255,255,255,0.7);
+        }
+        .guestbook-form { display: flex; gap: 15px; margin-bottom: 30px; }
+        .guestbook-input-name {
+            width: 20%; padding: 12px 16px; border-radius: 10px;
+            border: 1px solid var(--strawberry-milk); background: #FFF; color: var(--text-main); font-weight: 600; font-size: 0.9rem;
+        }
+        .guestbook-input-msg {
+            width: 65%; padding: 12px 16px; border-radius: 10px;
+            border: 1px solid var(--strawberry-milk); background: #FFF; color: var(--text-main); font-size: 0.9rem;
+        }
+        .guestbook-form input:focus { outline: none; border-color: var(--accent-color); }
+        .guestbook-submit-btn {
+            width: 15%; background: var(--text-main); color: #FFF; border: none;
+            border-radius: 10px; font-weight: 700; cursor: pointer; transition: background 0.2s; font-size: 0.9rem;
+        }
+        .guestbook-submit-btn:hover { background: #543D41; }
+        
+        .guestbook-list { display: flex; flex-direction: column; gap: 12px; max-height: 300px; overflow-y: auto; }
+        .guestbook-item {
+            background: #FFF; padding: 18px 22px; border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.01); border-left: 4px solid var(--strawberry-milk);
+            display: flex; justify-content: space-between; align-items: center; animation: itemPop 0.3s ease-out;
+        }
+        @keyframes itemPop { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
+        .guest-meta { font-weight: 700; font-size: 0.9rem; color: var(--text-main); margin-bottom: 3px; }
+        .guest-text { font-size: 0.95rem; color: var(--text-sub); }
+        .guest-date { font-size: 0.8rem; color: #CCC; }
+
+        .close-diary-trigger-zone { text-align: center; margin-top: 50px; }
+        .close-diary-btn {
+            background: #684A4E; color: #FFF; border: none; padding: 15px 40px; font-size: 1rem;
+            font-weight: 700; border-radius: 30px; cursor: pointer; box-shadow: var(--shadow-soft);
+            transition: background 0.2s, transform 0.2s;
+        }
+        .close-diary-btn:hover { background: #4E3437; transform: translateY(-2px); }
+
+        /* ==========================================
+           10. 암전 커튼 및 [수정] 포근한 분홍 일출 연출 레이어
+           ========================================== */
+        #blackout-curtain {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 9998; display: none; opacity: 0;
+            transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* [수정] 배경을 완벽히 포근한 핑크빛 새벽 하늘로 연출 */
+        .closing-horizon-wrap {
+            width: 100%; height: 0; opacity: 0; overflow: hidden;
+            background: linear-gradient(to bottom, #FFD1D7 0%, #FFE3E7 50%, #FFF0F2 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; position: relative; transition: height 1.5s ease, opacity 1.5s ease;
+        }
+        .closing-horizon-wrap.active { height: 550px; opacity: 1; padding: 40px 20px; margin-top: 60px; border-radius: 24px 24px 0 0; }
+        
+        /* [수정] 달 대신 떠오르는 찬란한 흰색 해와 주변 발광 이펙트 */
+        .closing-sun-sphere {
+            position: absolute; bottom: -140px; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 200px;
+            background: #FFFFFF; /* 새하얀 태양 */
+            border-radius: 50%; opacity: 0; 
+            box-shadow: 0 0 60px 30px rgba(255, 255, 255, 0.8), 0 0 100px 60px rgba(255, 240, 242, 0.5); /* 뿜어져 나오는 햇살 후광 */
+        }
+        .closing-horizon-wrap.active .closing-sun-sphere {
+            animation: sunRiseUp 6.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes sunRiseUp {
+            0% { bottom: -140px; opacity: 0; filter: blur(4px); }
+            100% { bottom: 80px; opacity: 1; filter: blur(0px); }
+        }
+
+        /* [수정] 핑크 배경 위 가독성을 위한 메인 텍스트 컬러 조정 */
+        .closing-statement { position: relative; z-index: 5; color: var(--text-main); max-width: 600px; display: none; }
+        .closing-horizon-wrap.active .closing-statement { display: block; animation: fadeInDelayed 1.8s ease forwards; }
+        @keyframes fadeInDelayed { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        .closing-statement h4 { font-size: 1.6rem; font-weight: 700; margin-bottom: 20px; color: #4A3538; }
+        .closing-statement p { font-size: 1rem; opacity: 0.95; line-height: 1.8; color: var(--text-sub); }
+
+        #main-footer { background: #FFA4B2; padding: 40px 20px; text-align: center; color: var(--text-main); display: none; }
+        .footer-copy { font-size: 0.85rem; opacity: 0.6; margin-top: 5px; }
+
+        /* ==========================================
+           11. 모바일 뷰 최적화 규격
+           ========================================== */
+        @media (max-width: 960px) {
+            .real-spring-diary { flex-direction: column; height: auto; }
+            .diary-half-side { width: 100%; height: auto; }
+            .diary-left-pane { height: 200px; border-right: none; border-bottom: 1px solid #F5EDED; }
+            .diary-spring-spine { display: none; }
+            .about-grid { grid-template-columns: 1fr; }
+            .guestbook-form { flex-direction: column; }
+            .guestbook-form input, .guestbook-submit-btn { width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="global-cloud-layer" id="cloud-ambient-floor"></div>
+
+    <div id="opening-overlay">
+        <div class="book-container" id="target-diary" onclick="triggerDiaryOpen()">
+            <div class="book-cover">
+                <div class="book-title-badge">
+                    <h1>주이의 비밀 다이어리</h1>
+                    <p>몽글몽글 취향과 소망 조각들</p>
+                </div>
+                <div class="book-hint">클릭해서 열어보기</div>
+            </div>
+            <div class="book-base-page">
+                <div>
+                    <p style="font-weight: 700; color: #FF8E9E; margin-bottom: 5px; letter-spacing: 0.05em;">Welcome</p>
+                    <p style="font-size: 0.85rem; color: #8E6E73;">포근한 기록들이<br>살며시 열립니다.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <header id="main-header">
+        <nav class="main-nav">
+            <a href="#about">소개</a>
+            <a href="#favorite">취향 기록</a>
+            <a href="#dreams">소망 밤하늘</a>
+            <a href="#recommend">행복 추천</a>
+            <a href="#guestbook">방명록</a>
+        </nav>
+    </header>
+
+    <section class="section-container" id="about">
+        <h3 class="section-title">주이를 이루는 단단한 조각들</h3>
+        <div class="about-grid">
+            <div class="about-card">
+                <span class="card-number">01</span>
+                <h4 class="card-title">행복한 기류를 만드는 밝음</h4>
+                <p class="card-text">주변 공간의 공기를 기분 좋게 바꾸는 고유의 다정하고 밝은 에너지를 지니고 있습니다. 단순히 겉으로 소리 내어 웃는 것에 그치지 않고, 함께 자리하는 사람들이 마음에 지고 있던 무거운 짐을 잠시 내려놓을 수 있도록 은은하고 포근한 분위기를 먼저 제안하곤 합니다. 부정적인 감정에 쉽게 휩쓸리기보다는, 그 안에 숨겨진 아주 미세한 감사의 이유를 정성스럽게 건져 올릴 때 진정한 내면의 조도가 밝아진다고 믿습니다. 오늘도 마주하는 모든 이들에게 기분 좋은 햇살 같은 사람이 되고자 합니다.</p>
+            </div>
+            <div class="about-card">
+                <span class="card-number">02</span>
+                <h4 class="card-title">나를 객관적으로 마주하는 거울 (메타인지)</h4>
+                <p class="card-text">가장 큰 자산 중 하나는 스스로의 상태를 왜곡 없이 선명하게 바라볼 수 있는 뛰어난 메타인지 능력입니다. 현재 내가 무엇을 진정으로 알고 있는지, 혹은 어떤 지점에서 흔들리고 있는지를 냉철하면서도 다정한 시선으로 관찰합니다. 부족함을 발견했을 때 스스로를 자책하며 깎아내리기보다는, 한 단계 더 성장하기 위해 어떤 보완책을 채워 넣어야 하는지 명확한 궤도를 설정합니다. 이러한 인지적 유연함 덕분에 학습에서도, 관계에서도 늘 어제보다 정돈된 내일을 맞이할 수 있습니다.</p>
+            </div>
+            <div class="about-card">
+                <span class="card-number">03</span>
+                <h4 class="card-title">다시 가뿐하게 일어서는 회복 탄력성</h4>
+                <p class="card-text">살아가며 예상치 못한 강한 바람이 불어올 때가 있지만, 쉽게 꺾이지 않는 단단하고 유연한 회복 탄력성을 지니고 있습니다. 실패나 실수를 성장의 과정에서 필연적으로 마주하는 아름다운 이정표로 받아들입니다. 마음의 무게 중심이 흔들리는 순간에도 잠시 숨을 고른 뒤, 내면에 축적된 따뜻한 온기를 동력 삼아 다시 가뿐하게 딛고 일어셋니다. 회복의 속도가 빠른 이유는 스스로를 치유하는 고유의 방법을 잘 이해하고 있으며, 내일을 기대하는 낙관을 잃지 않기 때문입니다.</p>
+            </div>
+            <div class="about-card">
+                <span class="card-number">04</span>
+                <h4 class="card-title">사람을 품기 위해 들여다보는 법</h4>
+                <p class="card-text">단순히 딱딱한 조문과 차가운 판례의 텍스트에 매몰되는 것이 아니라, 그 차가운 법의 이면에 숨 쉬고 있는 사람들의 복잡다단한 삶과 상처에 깊은 관심을 두고 있습니다. 사회적 약속으로서의 법이 어떻게 개인의 소중한 일상을 안전하게 보호해 줄 수 있는지, 또 갈등의 종착지에서 어떻게 따스한 화해의 손길을 내밀 수 있을지 깊이 고뇌합니다. 저에게 법이란 차가운 단죄의 도구가 아니라, 억울한 이들의 이야기를 묵묵히 들어주고 든든한 울타리가 되어 주는 가장 정교하고 다정한 언어입니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-container" id="favorite">
+        <h3 class="section-title">좋아하는 것들을 모아둔 장</h3>
+        <div class="diary-outer-wrapper">
+            <div class="real-spring-diary" id="spring-diary-container">
+                <div class="diary-spring-spine">
+                    <div class="spring-ring"></div><div class="spring-ring"></div><div class="spring-ring"></div>
+                    <div class="spring-ring"></div><div class="spring-ring"></div><div class="spring-ring"></div>
+                    <div class="spring-ring"></div><div class="spring-ring"></div><div class="spring-ring"></div>
+                </div>
+                
+                <div class="diary-half-side diary-left-pane" id="diary-left-side"></div>
+                <div class="diary-half-side diary-right-pane" id="diary-right-side"></div>
+            </div>
+        </div>
+        <div class="diary-nav-wrap">
+            <button class="diary-btn" id="d-prev" onclick="changeDiaryPage(-1)">◀</button>
+            <span id="d-indicator" style="font-weight:600; color:var(--text-sub);">1 / 4</span>
+            <button class="diary-btn" id="d-next" onclick="changeDiaryPage(1)">▶</button>
+        </div>
+    </section>
+
+    <section class="section-container" id="dreams">
+        <h3 class="section-title">소망을 수놓은 밤하늘</h3>
+        <div class="pink-sky-canvas" id="sky-interactive-canvas">
+            
+            <div class="shooting-star-line" id="star-laser"></div>
+
+            <div class="star-interactive-zone" id="dream-star-field">
+                <div class="dream-macro-star star-p1 active" data-idx="0" onclick="switchDream(this, event)">
+                    <svg viewBox="0 0 24 24"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.784 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.21l8.2-1.192L12 .587z"/></svg>
+                    <span class="star-label">서울대 합격</span>
+                </div>
+                <div class="dream-macro-star star-p2" data-idx="1" onclick="switchDream(this, event)">
+                    <svg viewBox="0 0 24 24"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.784 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.21l8.2-1.192L12 .587z"/></svg>
+                    <span class="star-label">따뜻한 변호사</span>
+                </div>
+                <div class="dream-macro-star star-p3" data-idx="2" onclick="switchDream(this, event)">
+                    <svg viewBox="0 0 24 24"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.784 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.21l8.2-1.192L12 .587z"/></svg>
+                    <span class="star-label">친구와 독일 여행</span>
+                </div>
+                <div class="dream-macro-star star-p4" data-idx="3" onclick="switchDream(this, event)">
+                    <svg viewBox="0 0 24 24"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.784 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.21l8.2-1.192L12 .587z"/></svg>
+                    <span class="star-label">한결같은 온기</span>
+                </div>
+            </div>
+            <div class="dream-detail-display" id="dream-display-board">
+                <h4 class="dream-detail-title" id="dream-title">서울대학교 합격</h4>
+                <p class="dream-detail-body" id="dream-body">오랫동안 진심을 다해 마음속에 품어왔던 목표이다. 단순히 간판이나 타이틀이 주는 화려함에 끌린 것이 아니라, 내가 좋아하는 학문을 가장 깊고 치열하게 배울 수 있는 최고의 공간이라고 생각하기 때문이다. 뛰어난 교수님들과 훌륭한 동료들 사이에서 질문을 던지고 토론하며 성장할 내 미래의 모습을 자주 그려본다. 매일 밤 독서실 스탠드 아래에서 플래너를 채워나가는 과정이 가끔은 고되고 지칠 때도 있지만, 목표에 조금씩 닿아가고 있다는 확신을 가지고 흔들림 없이 성실하게 매일을 채워나가고자 한다.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-container" id="recommend">
+        <h3 class="section-title">오늘 어떤 걸 하면 행복해질까요?</h3>
+        <div class="random-recommend-box">
+            <p style="color: var(--text-sub); font-size: 0.95rem;">주이가 제안하는 소소하지만 확실한 행복 리스트입니다.</p>
+            <div class="recommend-card-display" id="recommend-cube">
+                <div class="recommend-title" id="rec-title">당신의 행복을 매칭 중..</div>
+                <div class="recommend-desc" id="rec-desc">아래 행운 버튼을 누르면 주이가 가장 사랑하는 평화로운 순간의 행동을 하나 골라 배달해 드려요!</div>
+            </div>
+            <button class="action-trigger-btn" onclick="drawHappinessItem()">행복 추천받기</button>
+        </div>
+    </section>
+
+    <section class="section-container" id="guestbook">
+        <h3 class="section-title">주이의 일기장에 흔적 남기기</h3>
+        <div class="guestbook-section">
+            <div class="guestbook-form">
+                <input type="text" id="gb-name" class="guestbook-input-name" placeholder="이름 / 닉네임" maxlength="10">
+                <input type="text" id="gb-msg" class="guestbook-input-msg" placeholder="주이에게 다정한 한 마디를 남겨주세요." maxlength="60">
+                <button class="guestbook-submit-btn" onclick="addGuestbookPost()">기록하기</button>
+            </div>
+            <div class="guestbook-list" id="guestbook-pool">
+                <div class="guestbook-item">
+                    <div>
+                        <div class="guest-meta">해</div>
+                        <div class="guest-text">우연히 들렀는데 메타인지와 긍정적인 에너지를 가득 충전하고 가요. 서울대 합격 진심으로 응원할게요!</div>
+                    </div>
+                    <div class="guest-date">2026.06.19</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="close-diary-trigger-zone">
+            <button class="close-diary-btn" onclick="closeDiaryAndShowMood()">다이어리 덮고 하루 마감하기 🔒</button>
+        </div>
+    </section>
+
+    <div id="blackout-curtain"></div>
+
+    <section class="closing-horizon-wrap" id="final-closing-scene">
+        <div class="closing-sun-sphere"></div>
+        <div class="closing-statement">
+            <h4>어둠을 걷어내고 피어나는 햇살처럼</h4>
+            <p>어두운 밤이 지나면 어김없이 따뜻한 해가 떠오르듯, 당신의 발걸음마다 희망이 깃들기를 바랄게요.<br>박주이의 작은 다이어리를 조심스럽게 읽어주셔서 진심으로 감사합니다.</p>
+            <p style="margin-top: 25px; font-weight: 700; color: #FF8E9E; font-size: 1.15rem;">“당신의 오늘 하루도 햇살 가득하길 바랄게요.”</p>
+        </div>
+    </section>
+
+    <footer id="main-footer">
+        <div>박주이의 공간에 머물다 가주셔서 고맙습니다</div>
+        <div class="footer-copy">&copy; 2026 Park Jui. All soft rights reserved.</div>
+    </footer>
+
+    <script>
+        /* 1. 인트로 제어 */
+        function triggerDiaryOpen() {
+            const container = document.getElementById('target-diary');
+            container.classList.add('open');
+            setTimeout(() => {
+                document.getElementById('opening-overlay').classList.add('hidden');
+                document.body.style.overflowY = 'auto';
+            }, 1100);
+        }
+        document.body.style.overflowY = 'hidden';
+
+        /* 2. 구름 레이어 주입 및 렌더링 검증 고도화 */
+        function injectGlobalFloatingClouds() {
+            const floor = document.getElementById('cloud-ambient-floor');
+            floor.innerHTML = ''; // 중복 주입 방지 방어코드
+            
+            const puffyCloudPaths = [
+                "M 25,60 a 20,20 0 0,1 20,-20 a 25,25 0 0,1 45,-5 a 22,22 0 0,1 35,8 a 20,20 0 0,1 0,32 l -100,0 a 20,20 0 0,1 0,-15 z",
+                "M 20,50 a 15,15 0 0,1 15,-15 a 22,22 0 0,1 40,-3 a 18,18 0 0,1 28,5 a 15,15 0 0,1 0,26 l -83,0 a 15,15 0 0,1 0,-13 z"
+            ];
+            for (let i = 0; i < 8; i++) {
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("viewBox", "0 0 160 100");
+                svg.classList.add("global-cloud");
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", puffyCloudPaths[Math.floor(Math.random() * puffyCloudPaths.length)]);
+                svg.appendChild(path);
+                
+                svg.style.width = `${Math.random() * 120 + 160}px`; 
+                svg.style.top = `${Math.random() * 85}%`;
+                svg.style.animationDuration = `${Math.random() * 30 + 45}s`; 
+                svg.style.animationDelay = `-${Math.random() * 45}s`;
+                floor.appendChild(svg);
+            }
+        }
+        // DOM 콘텐츠 완벽 로드 시점에 구름 주입 명령 강제 구동 보장
+        window.addEventListener('DOMContentLoaded', injectGlobalFloatingClouds);
+
+        /* 3. 취향 아날로그 다이어리 데이터 */
+        const favoriteData = [
+            { title: "01. 기록하기", skin: "v-skin-1", caption: "손끝으로 남기는 삶의 궤적", body: "저에게 기록은 흘러가는 무수한 아까운 시간의 숨결을 붙잡아 두는 가장 정성스러운 의식입니다. 매일 밤 일기장을 펼쳐 두고 만년필에 잉크를 채워 넣으며, 내가 오늘 어떤 단어를 가장 많이 사용했는지, 어떤 타인의 친절에 마음을 흔들렸는지 되짚어 봅니다. 기록이 쌓일수록 저 스스로를 다각도로 마주할 수 있는 투명한 거울을 얻는 기분이 듭니다. 슬프거나 기쁜 날의 감정이 날것 그대로 종이 위에 안착할 때, 복잡하던 내면은 고요의 질서를 되찾게 됩니다. 누군가를 깊이 이해하는 법 역시, 그가 남긴 수많은 기록의 행간을 조심스럽게 헤아리는 것에서 시작된다고 확신합니다." },
+            { title: "02. 베이킹", skin: "v-skin-2", caption: "달콤한 온기를 굽는 계량의 시간", body: "차가운 밀가루와 설탕이 정밀한 저울 위에서 올바른 수치로 배합되고, 효모가 따뜻한 공간에서 숨을 쉬며 부풀어 오르는 과정은 저에게 큰 심리적 안정감을 선물합니다. 오븐의 타이머가 돌아가고 주방 전체에 고소하고 달콤한 빵 냄새가 은은하게 퍼지기 시작하면, 세상의 모든 조급함이 일시에 증발하는 마법 같은 경험을 합니다. 베이킹은 완벽한 정성과 몰입을 요구하기에, 잡념을 지우고 오직 현재에 집중하게 만듭니다. 노릇하게 구워진 갓 구운 머핀을 소중한 친구들에게 건넬 때 그들의 얼굴에 피어나는 따스한 미소야말로 제가 빵을 굽는 가장 큰 원동력이자 행복입니다." },
+            { title: "03. 음악 들으며 산책", skin: "v-skin-3", caption: "선율과 걸음걸이 사이의 조화", body: "좋아하는 플레이리스트의 첫 곡을 재생하고 가벼운 운동화 끈을 묶은 채 집을 나서는 순간은 제 하루 중 가장 자유로운 휴식 시간입니다. 가사의 부드러운 호흡에 맞춰 발걸음 속도를 조절하고, 계절의 변화가 고스란히 묻어나는 가로수 밑을 정처 없이 거닐다 보면 경직되어 있던 생각의 근육들이 한결 부드럽게 이완됨을 느낍니다. 이어폰 너머로 들려오는 어쿠스틱 선율은 평범한 골목길마저 한 편의 영화 속 따스한 배경화면으로 탈바꿈시켜 주는 놀라운 힘을 가지고 있습니다. 혼자만의 산책을 통해 복잡했던 생각들을 명료하게 정돈하고 새로운 영감을 충전합니다." },
+            { title: "04. 햇살", skin: "v-skin-4", caption: "조건 없이 세상을 비추는 온기", body: "저는 햇살이 가진 특유의 나른하고 포근한 속성을 사랑합니다. 주말 오후, 방 안 깊숙이 밀려 들어오는 새하얀 레이스 커튼 너머의 빛줄기를 멍하니 바라보고 있으면, 온몸 가득 말로 다 표현할 수 없는 충만한 행복감이 맑게 차오릅니다. 햇살은 아무런 대가 없이 세상 모든 만물을 평등하고 따뜻하게 안아 주는 가장 다정한 존재라고 생각합니다. 저 또한 제가 머무는 학업의 공간에서, 혹은 소중한 인연들의 곁에서 자극적이거나 날카롭지 않고, 가만히 등을 토닥여 주는 이 오후의 눈부신 햇살을 꼭 닮은 사람이 되고 싶다는 다짐을 매번 하곤 합니다." }
+        ];
+
+        let currentDiaryIdx = 0;
+
+        function renderDiary() {
+            const leftPane = document.getElementById('diary-left-side');
+            const rightPane = document.getElementById('diary-right-side');
+            const data = favoriteData[currentDiaryIdx];
+
+            leftPane.innerHTML = `
+                <div class="diary-visual-box ${data.skin}">
+                    <div class="v-caption">${data.caption}</div>
+                </div>
+            `;
+            rightPane.innerHTML = `
+                <h4 style="font-size:1.35rem; font-weight:700; color:var(--text-main); margin-bottom:12px;">${data.title}</h4>
+                <p style="font-size:0.95rem; color:var(--text-sub); line-height:2; text-align:justify;">${data.body}</p>
+            `;
+
+            document.getElementById('d-prev').disabled = currentDiaryIdx === 0;
+            document.getElementById('d-next').disabled = currentDiaryIdx === favoriteData.length - 1;
+            document.getElementById('d-indicator').innerText = `${currentDiaryIdx + 1} / ${favoriteData.length}`;
+        }
+
+        function changeDiaryPage(dir) {
+            const leftPane = document.getElementById('diary-left-side');
+            const rightPane = document.getElementById('diary-right-side');
+
+            leftPane.classList.add('slide-out');
+            rightPane.classList.add('slide-out');
+
+            setTimeout(() => {
+                currentDiaryIdx += dir;
+                renderDiary();
+                leftPane.classList.remove('slide-out');
+                rightPane.classList.remove('slide-out');
+            }, 380);
+        }
+        renderDiary();
+
+        /* 4. 소망 밤하늘 데이터 셋 ([수정] 친구와 독일 여행 스토리라인 적용) */
+        const dreamsList = [
+            { title: "서울대학교 합격", body: "오랫동안 진심을 다해 마음속에 품어왔던 목표이다. 단순히 간판이나 타이틀이 주는 화려함에 끌린 것이 아니라, 내가 좋아하는 학문을 가장 깊고 치열하게 배울 수 있는 최고의 공간이라고 생각하기 때문이다. 뛰어난 교수님들과 훌륭한 동료들 사이에서 질문을 던지고 토론하며 성장할 내 미래의 모습을 자주 그려본다. 매일 밤 독서실 스탠드 아래에서 플래너를 채워나가는 과정이 가끔은 고되고 지칠 때도 있지만, 목표에 조금씩 닿아가고 있다는 확신을 가지고 흔들림 없이 성실하게 매일을 채워나가고자 한다." },
+            { title: "따뜻한 변호사", body: "내가 상상하는 법조인의 모습은 차가운 조문과 단단한 판례 뒤에 숨겨진 '사람의 상처'를 먼저 들여다볼 수 있는 사람이다. 법을 잘 몰라 억울함을 겪거나 소외당하는 이들의 이야기에 귀를 기울이고, 그들의 입장에서 가장 든든한 방어벽이 되어주고 싶다. 전문성을 치열하게 갈고닦는 동시에, 타인의 아픔에 진심으로 공감할 줄 아는 균형 잡힌 온기를 가진 변호사가 되는 것이 내가 꿈꾸는 미래의 지향점이다." },
+            { title: "친구와 독일 여행", body: "치열했던 학업과 고등학교 시절을 무사히 마무리지은 뒤, 가장 든든하고 뜻깊은 시간을 함께 보낸 소중한 친구와 독일 배낭여행을 떠나고 싶다. 고풍스러운 중세의 성들과 고요한 하이델베르크 거리를 나란히 걸으며, 그동안 문제집 가득 갇혀 있느라 넓게 보지 못했던 더 거대하고 아름다운 세상을 향해 대화를 나누고 싶다. 낯선 도시의 저녁 노을 아래에서 서로의 눈부실 스무 살과 찬란한 앞날을 진심으로 축복하는, 평생 지워지지 않을 청춘의 이정표 같은 기억이 될 것이다." },
+            { title: "한결같은 온기", body: "세상을 살아가다 보면 때로는 냉혹한 환경이나 현실적인 한계에 부딪혀 내면이 굳어질 때가 온다고 들었다. 그럼에도 불구하고 내가 가진 고유의 긍정적인 에너지와 사람을 향한 다정한 태도만큼은 퇴색되지 않도록 단단하게 지켜내고 싶다. 내 주변 사람들이 지치고 그늘질 때 언제든 찾아와 편히 기대어 쉴 수 있는 큰 나무처럼, 항상 변함없는 온기를 전하는 한결같은 어른이 되고 싶다." }
+        ];
+
+        function switchDream(el, event) {
+            document.querySelectorAll('.dream-macro-star').forEach(s => s.classList.remove('active'));
+            el.classList.add('active');
+            const idx = el.getAttribute('data-idx');
+            
+            triggerShootingStar(event);
+
+            const board = document.getElementById('dream-display-board');
+            board.classList.add('fade');
+            setTimeout(() => {
+                document.getElementById('dream-title').innerText = dreamsList[idx].title;
+                document.getElementById('dream-body').innerText = dreamsList[idx].body;
+                board.classList.remove('fade');
+            }, 250);
+        }
+
+        // 별똥별 발사 애니메이션 연동 제어
+        function triggerShootingStar(e) {
+            const canvas = document.getElementById('sky-interactive-canvas');
+            const laser = document.getElementById('star-laser');
+            
+            laser.classList.remove('trigger-active');
+            
+            const rect = canvas.getBoundingClientRect();
+            const startX = e.clientX - rect.left;
+            const startY = e.clientY - rect.top;
+            
+            laser.style.left = `${startX}px`;
+            laser.style.top = `${startY}px`;
+            
+            void laser.offsetWidth; 
+            laser.classList.add('trigger-active');
+        }
+
+        /* 5. 행복 추천 믹싱 기능 */
+        const happinessPool = [
+            { title: "플레이리스트 첫 곡 듣기", desc: "좋아하는 인디 노래의 어쿠스틱 첫 곡을 재생하고 5분간 온전히 멜로디에만 눈을 감고 몰입해 보세요." },
+            { title: "갓 구운 빵과 밀크티 즐기기", desc: "가장 가까운 포근한 베이커리에 들러 부드러운 빵의 온기와 달달한 음료로 미각의 여유를 채워줍니다." },
+            { title: "만년필로 오늘 일기 3줄 쓰기", desc: "좋아하는 펜을 꺼내어 오늘 내 마음에 가장 예쁘게 머물렀던 단어 세 개만 종이에 꾹꾹 눌러 적어보세요." },
+            { title: "세 시의 햇살 아래 광합성", desc: "창가 근처 커튼을 걷고 가장 따뜻하게 내리쬐는 오후의 빛줄기를 3분간 가만히 가슴에 담아보세요." },
+            { title: "휴대폰 두고 15분 동네 산책", desc: "알림 진동에서 벗어나 발바닥에 닿는 지면의 감각과 스쳐 지나가는 바람 소리에만 귀를 기울여 봅니다." }
+        ];
+        function drawHappinessItem() {
+            const cube = document.getElementById('recommend-cube');
+            cube.classList.add('spin');
+            setTimeout(() => {
+                const picked = happinessPool[Math.floor(Math.random() * happinessPool.length)];
+                document.getElementById('rec-title').innerText = picked.title;
+                document.getElementById('rec-desc').innerText = picked.desc;
+                cube.classList.remove('spin');
+            }, 350);
+        }
+
+        /* 6. 방명록 시스템 */
+        function addGuestbookPost() {
+            const name = document.getElementById('gb-name').value.trim();
+            const msg = document.getElementById('gb-msg').value.trim();
+            if (!name || !msg) {
+                alert("이름과 메시지를 채워주세요! 💕");
+                return;
+            }
+            const pool = document.getElementById('guestbook-pool');
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+            
+            const item = document.createElement('div');
+            item.classList.add('guestbook-item');
+            item.innerHTML = `
+                <div>
+                    <div class="guest-meta">${escapeHtml(name)}</div>
+                    <div class="guest-text">${escapeHtml(msg)}</div>
+                </div>
+                <div class="guest-date">${dateStr}</div>
+            `;
+            pool.insertBefore(item, pool.firstChild);
+            document.getElementById('gb-name').value = '';
+            document.getElementById('gb-msg').value = '';
+        }
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        /* 7. 완벽한 암전 후 분홍 새벽빛 '흰 해' 부드러운 일출 기능 */
+        function closeDiaryAndShowMood() {
+            const curtain = document.getElementById('blackout-curtain');
+            const finalScene = document.getElementById('final-closing-scene');
+            const footer = document.getElementById('main-footer');
+            
+            // 1단계: 완전 암막 처리 (Pure Blackout)
+            curtain.style.display = 'block';
+            setTimeout(() => {
+                curtain.style.opacity = '1';
+            }, 50);
+
+            // 2단계: 암전 속에서 무대 설정 및 조용히 일출 존으로 스크롤 고정
+            setTimeout(() => {
+                finalScene.classList.add('active');
+                footer.style.display = 'block';
+                
+                finalScene.scrollIntoView({ behavior: 'auto' });
+                
+                // 3단계: 암전 오버레이를 걷어내며 포근한 분홍빛 새벽과 흰색 태양 연출 개시
+                setTimeout(() => {
+                    curtain.style.opacity = '0';
+                    setTimeout(() => { curtain.style.display = 'none'; }, 1200);
+                }, 500);
+
+            }, 1500); // 완전한 암흑 유지 간격 시간
+        }
+    </script>
+</body>
+</html>
